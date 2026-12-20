@@ -1,0 +1,10 @@
+{
+  "name": "learn-english-denise",
+  "private": true,
+  "type": "module",
+  "description": "Orquestra de Inglês: app leve para aprender inglês ouvindo e falando.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "python3 -m http.server 8080 --directory site"
+  }
+}
