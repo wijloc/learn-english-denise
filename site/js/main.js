@@ -38,8 +38,10 @@ function go(view, arg) {
   stopSpeaking();
   stopListening();
   currentView = view;
+  // Conversa e aula ocupam a tela inteira e rolam por dentro; as outras páginas rolam normalmente.
+  main.dataset.view = view === 'review' ? 'lesson' : view;
+  main.scrollTop = 0;
   renderHeader();
-  window.scrollTo({ top: 0 });
   if (view === 'lesson' || view === 'review') {
     const lesson = view === 'lesson' ? getLessonById(arg, state) : null;
     currentView = 'lesson';

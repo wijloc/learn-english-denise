@@ -64,7 +64,7 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
   }, 'ghost small');
   const title = lesson ? h('div', { class: 'lesson-title' }, `${lesson.emoji} ${lesson.title_pt}`, h('span', { class: 'muted' }, ` · ${lesson.title_en}`)) : h('div', { class: 'lesson-title' }, '🔁 Revisão do dia');
   const body = h('div', { class: 'lesson-body' });
-  clear(root).append(h('div', { class: 'lesson' }, h('div', { class: 'lesson-head' }, title, exitBtn), pills, body));
+  clear(root).append(h('div', { class: 'lesson' }, h('div', { class: 'lesson-head' }, title, pills, exitBtn), body));
 
   const gain = (n) => {
     session.notes += n;
@@ -82,7 +82,8 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       li.classList.toggle('done', passed && !isCur);
     });
     clear(body);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    body.classList.toggle('scene-mode', id === 'scene');
+    body.scrollTop = 0;
   };
 
   // Conta o dia praticado logo no começo: sair no meio não "perde" o dia.
@@ -158,13 +159,14 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       const next = button('Próxima ➜', null, 'primary');
       const card = h('div', { class: 'card word-card pop' },
         h('div', { class: 'step-label' }, `Palavra ${i + 1} de ${words.length}`),
-        h('div', { class: 'emoji-big' }, w.emoji),
-        main,
-        h('div', { class: 'example' }, h('button', { class: 'icon-btn', type: 'button', title: 'Ouvir exemplo', onclick: () => speakKaraoke(example.line) }, '🔊'), example),
-        h('div', { class: 'controls' },
-          button('🔊 Ouvir', () => speakKaraoke(main.line)),
-          button('🐢 Devagar', () => speakKaraoke(main.line, { slow: true })),
-          mic),
+        h('div', { class: 'word-grid' },
+          h('div', { class: 'word-main' }, h('div', { class: 'emoji-big' }, w.emoji), main),
+          h('div', { class: 'word-side' },
+            h('div', { class: 'example' }, h('button', { class: 'icon-btn', type: 'button', title: 'Ouvir exemplo', onclick: () => speakKaraoke(example.line) }, '🔊'), example),
+            h('div', { class: 'controls' },
+              button('🔊 Ouvir', () => speakKaraoke(main.line)),
+              button('🐢 Devagar', () => speakKaraoke(main.line, { slow: true }))),
+            mic)),
         h('div', { class: 'next-row' }, next));
       clear(body).append(card);
       const nextClicked = waitFor([next, true]);
@@ -218,12 +220,11 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       clear(body).append(h('div', { class: 'card echo-card pop' },
         h('div', { class: 'step-label' }, `Frase ${i + 1} de ${lesson.phrases.length}`),
         main,
-        h('div', { class: 'controls' },
+        h('div', { class: 'controls center' },
           button('🔊 Ouvir', () => speakKaraoke(main.line)),
           button('🐢 Devagar', () => speakKaraoke(main.line, { slow: true })),
           mic),
-        h('div', { class: 'hint' }, '💡 Dica: fale junto com a voz, no mesmo ritmo, como quem canta junto.'),
-        h('div', { class: 'next-row' }, next)));
+        h('div', { class: 'next-row' }, h('div', { class: 'hint' }, '💡 Fale junto com a voz, no mesmo ritmo, como quem canta junto.'), next)));
       const nextClicked = waitFor([next, true]);
       const stop = autoplay(() => speakKaraoke(main.line), () => sleep(500), () => speakKaraoke(main.line, { slow: true }));
       await nextClicked;
@@ -252,8 +253,11 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
     await waitFor([start, true]);
     guard();
 
+    // A conversa rola numa área própria; a vez da pessoa fica fixa embaixo.
     const stage = h('div', { class: 'scene' });
-    clear(body).append(stage);
+    const bar = h('div', { class: 'scene-bar' }, h('div', { class: 'muted' }, '🎧 Ouça os personagens…'));
+    clear(body).append(stage, bar);
+    const follow = (el) => stage.scrollTo({ top: el.offsetTop - stage.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' });
     const bubbles = [];
     for (const ln of sc.lines) {
       guard();
@@ -265,9 +269,10 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
         h('div', { class: 'bubble-body' }, h('div', { class: 'who' }, mine ? 'Você' : ln.who), text));
       bubbles.push({ bubble, text, role: mine ? 'you' : char?.voice || 'female' });
       stage.append(bubble);
-      bubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      follow(bubble);
 
       if (!mine) {
+        clear(bar).append(h('div', { class: 'muted' }, `🎧 ${ln.who} está falando…`));
         await sleep(250);
         await speakKaraoke(text.line, { role: char?.voice || 'female' });
         guard();
@@ -280,7 +285,7 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       const mic = micPractice({
         target: personalize(ln.en, name),
         line: text.line,
-        label: '🎤 Sua vez!',
+        label: '🎤 Falar minha fala',
         onResult: ({ score, self }) => {
           if (!done && (self || score >= 0.4)) {
             done = true;
@@ -290,12 +295,13 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
           } else if (!done) gain(1);
         },
       });
-      const controls = h('div', { class: 'controls' }, button('🔊 Ouvir modelo', () => speakKaraoke(text.line, { role: 'you' })), mic, go);
-      bubble.querySelector('.bubble-body').append(controls);
-      controls.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      clear(bar).append(
+        h('div', { class: 'bar-label' }, '⭐ Sua vez!'),
+        button('🔊 Ouvir modelo', () => speakKaraoke(text.line, { role: 'you' })),
+        mic,
+        go);
       await waitFor([go, true]);
       stopSpeaking();
-      controls.remove();
       bubble.classList.remove('your-turn');
     }
 
@@ -305,7 +311,7 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       replay.disabled = true;
       for (const b of bubbles) {
         if (exited) return;
-        b.bubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        follow(b.bubble);
         b.bubble.classList.add('playing');
         await speakKaraoke(b.text.line, { role: b.role });
         b.bubble.classList.remove('playing');
@@ -314,12 +320,11 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       replay.disabled = false;
     });
     const cont = button('Continuar ➜', null, 'primary');
-    const end = h('div', { class: 'card scene-end pop' },
-      h('h2', {}, 'Bravo! 👏'),
-      h('p', {}, 'Você participou de uma conversa inteira em inglês, do começo ao fim.'),
-      h('div', { class: 'controls' }, replay, cont));
-    stage.append(end);
-    end.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    clear(bar).append(
+      h('div', { class: 'bar-label' }, 'Bravo! 👏 Você conversou em inglês do começo ao fim.'),
+      replay,
+      cont);
+    bar.classList.add('done');
     await waitFor([cont, true]);
     stopSpeaking();
     if (lesson) state.topics[lesson.id].completed += 1;
@@ -351,8 +356,7 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
     const revBtn = due ? button(`🔁 Revisar mais (${due})`, () => onFinish({ goto: 'review' })) : null;
 
     clear(body).append(h('div', { class: 'card applause pop' },
-      h('div', { class: 'emoji-big' }, '👏'),
-      h('h2', {}, `Bravo, ${name}!`),
+      h('h2', {}, `👏 Bravo, ${name}!`),
       bilingual(cEn, cPt, { name, big: true }),
       session.levelUp ? h('div', { class: 'level-up' }, `🎉 Você subiu de nível: ${lvl.name}!`) : null,
       h('div', { class: 'tiles' },

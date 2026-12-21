@@ -8,7 +8,7 @@ import { connect, disconnect, pushNow, onSyncStatus, syncEnabled } from './sync.
 
 export function renderSettings(root, ctx) {
   const { state, save } = ctx;
-  const wrap = h('div', { class: 'page' });
+  const wrap = h('div', { class: 'page settings' });
   clear(root).append(wrap);
   wrap.append(h('h1', {}, '⚙️ Ajustes'));
 
@@ -57,7 +57,7 @@ export function renderSettings(root, ctx) {
     canListen()
       ? h('p', {}, 'Para testar, clique em "Falar" e diga “Hello!”.')
       : h('p', { class: 'warn' }, 'Este navegador não reconhece fala. No Google Chrome ou no Microsoft Edge você pode falar e receber retorno. Aqui, use o botão “Já falei”.'),
-    micLine, micBox));
+    h('div', { class: 'row mic-test' }, micLine, micBox)));
   micBox.append(micPractice({ target: 'Hello', line: micLine.line }));
 
   // ---- Nuvem ----
@@ -133,14 +133,9 @@ export function renderSettings(root, ctx) {
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       }),
       button('⬆️ Restaurar cópia', () => fileInput.click()),
-      fileInput)));
-
-  // ---- Recomeçar ----
-  wrap.append(h('section', { class: 'card danger' },
-    h('h2', {}, '🧹 Recomeçar do zero'),
-    h('p', {}, 'Apaga todo o progresso deste computador' + (loadSecrets().gistId ? ' e da nuvem.' : '.')),
-    button('Apagar progresso', () => {
-      if (!confirm('Tem certeza? Todo o progresso será apagado.')) return;
+      fileInput),
+    h('div', { class: 'row reset-row' }, button('🧹 Recomeçar do zero', () => {
+      if (!confirm('Tem certeza? Todo o progresso será apagado' + (loadSecrets().gistId ? ' deste computador e da nuvem.' : ' deste computador.'))) return;
       if (!confirm('Última confirmação: apagar mesmo?')) return;
       const fresh = emptyState();
       fresh.updatedAt = Date.now();
@@ -148,7 +143,7 @@ export function renderSettings(root, ctx) {
       ctx.replaceState(fresh, { force: true });
       pushNow(fresh);
       ctx.go('chat');
-    }, 'danger')));
+    }, 'danger small'))));
 }
 
 function speedName(r) {
