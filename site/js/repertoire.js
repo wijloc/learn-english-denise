@@ -41,8 +41,10 @@ export function renderRepertoire(root, ctx) {
     playingAll = false;
     playAll.textContent = '▶ Tocar tudo';
   }, 'primary');
-  wrap.append(h('div', { class: 'controls' }, playAll));
+  wrap.append(h('div', { class: 'row' }, playAll));
 
+  const groupsBox = h('div', { class: 'rep-groups' });
+  wrap.append(groupsBox);
   const groups = new Map();
   for (const e of entries) {
     if (!groups.has(e.topicId)) groups.set(e.topicId, []);
@@ -68,6 +70,6 @@ export function renderRepertoire(root, ctx) {
       rows.push({ row, b });
       section.append(row);
     }
-    wrap.append(section);
+    groupsBox.append(section);
   }
 }
