@@ -2,7 +2,7 @@
 
 import { h, clear, button, toast, bilingual, speakKaraoke } from './ui.js';
 import { englishVoices, setSpeechSettings, canListen } from './speech.js';
-import { micPractice } from './practice.js';
+import { micButton } from './practice.js';
 import { emptyState, mergeStates, saveState, loadSecrets } from './state.js';
 import { connect, disconnect, pushNow, onSyncStatus, syncEnabled } from './sync.js';
 
@@ -55,10 +55,10 @@ export function renderSettings(root, ctx) {
   wrap.append(h('section', { class: 'card' },
     h('h2', {}, '🎤 Microfone'),
     canListen()
-      ? h('p', {}, 'Para testar, clique em "Falar" e diga “Hello!”.')
+      ? h('p', {}, 'Para testar, toque no 🎤 e diga “Hello!”.')
       : h('p', { class: 'warn' }, 'Este navegador não reconhece fala. No Google Chrome ou no Microsoft Edge você pode falar e receber retorno. Aqui, use o botão “Já falei”.'),
     h('div', { class: 'row mic-test' }, micLine, micBox)));
-  micBox.append(micPractice({ target: 'Hello', line: micLine.line }));
+  micBox.append(micButton({ target: 'Hello', line: micLine.line, compact: true }));
 
   // ---- Nuvem ----
   const cloud = h('section', { class: 'card' });

@@ -129,10 +129,13 @@ input:focus, select:focus { border-color: var(--plum); outline: none; }
 .kw { border-radius: 6px; padding: 0 2px; transition: background 0.15s, color 0.15s; }
 .kw.on { background: var(--gold); color: #fff; }
 .kw.hit { color: var(--green); }
-.kw.miss { color: var(--muted); text-decoration: underline dotted; }
+.kw.miss { color: var(--muted); }
 
-.example { display: flex; gap: 0.4rem; align-items: flex-start; background: var(--plum-soft); border-radius: 10px; padding: 0.55rem 0.8rem; }
-.example .bi .en { font-size: 1rem; }
+.example { background: var(--plum-soft); border-radius: 10px; padding: 0.45rem 0.8rem; margin: 0.7rem auto 0; max-width: 520px; }
+.example[hidden] { display: none; }
+.ex-label { font-size: 0.72rem; font-weight: 700; color: var(--plum); text-transform: uppercase; letter-spacing: 0.04em; }
+.ex-row { display: flex; gap: 0.5rem; align-items: center; }
+.example .bi .en { font-size: 0.98rem; }
 
 /* Microfone */
 .mic-wrap { display: flex; flex-direction: column; gap: 0.25rem; min-width: 200px; }
@@ -217,7 +220,8 @@ input:focus, select:focus { border-color: var(--plum); outline: none; }
   margin-top: 0.5rem; padding: 0.7rem 1rem; min-height: 62px;
   background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 2px solid var(--line);
 }
-.scene-bar:has(.mic-wrap), .scene-bar.done { border-color: var(--gold); }
+.scene-bar.done { border-color: var(--gold); }
+.scene-bar.turn { padding: 0; border: 0; box-shadow: none; background: transparent; align-items: center; }
 .scene-bar > .muted { align-self: center; }
 .bar-label { align-self: center; font-weight: 700; color: var(--plum-dark); }
 .bubble.your-turn .bubble-body { box-shadow: 0 0 0 3px var(--gold), var(--shadow); }
@@ -309,3 +313,55 @@ input:focus, select:focus { border-color: var(--plum); outline: none; }
 .mic-test { align-items: flex-start; gap: 1rem; }
 .mic-test .mic-wrap { flex: 1; }
 .reset-row { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+
+/* ---------- Momento de fala (dourado = sua vez) ---------- */
+.speak-prompt {
+  display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
+  background: var(--gold-soft); border: 2px solid var(--gold); border-radius: 16px;
+  padding: 0.9rem 1.2rem 1rem; margin: 0.5rem auto 0; max-width: 640px;
+}
+.speak-prompt.row { flex-direction: row; justify-content: space-between; gap: 1rem; flex: 1; max-width: none; margin: 0; padding: 0.55rem 1rem; }
+.sp-text { text-align: center; }
+.speak-prompt.row .sp-text { text-align: left; }
+.sp-label { font-size: 0.78rem; font-weight: 800; color: #8a5a00; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.15rem; }
+.sp-line { display: flex; align-items: center; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }
+.speak-prompt.row .sp-line { justify-content: flex-start; }
+.sp-en { font-size: 1.9rem; font-weight: 800; color: var(--ink); line-height: 1.25; }
+.speak-prompt.row .sp-en { font-size: 1.45rem; }
+.sp-pt { color: var(--muted); font-size: 1rem; margin-top: 0.1rem; }
+.sp-listen { display: inline-flex; gap: 0.3rem; }
+.round-btn { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: #fff; cursor: pointer; font-size: 0.95rem; display: inline-grid; place-items: center; padding: 0; flex: none; }
+.round-btn:hover { border-color: var(--plum); }
+
+.mic-box { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-width: 160px; }
+.mic-round {
+  width: 72px; height: 72px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--gold); color: #fff; font-size: 1.9rem;
+  box-shadow: 0 0 0 6px rgba(217, 154, 36, 0.25); transition: background 0.2s, box-shadow 0.2s;
+}
+.mic-round:hover { box-shadow: 0 0 0 9px rgba(217, 154, 36, 0.3); }
+.mic-round.compact { width: 44px; height: 44px; font-size: 1.2rem; box-shadow: 0 0 0 4px rgba(217, 154, 36, 0.25); }
+.mic-round.listening { background: var(--red); box-shadow: 0 0 0 8px rgba(184, 72, 58, 0.3); animation: pulse 0.8s infinite alternate; }
+.mic-round.done { background: var(--green); box-shadow: 0 0 0 6px rgba(44, 138, 87, 0.22); }
+.mic-status { font-size: 0.9rem; font-weight: 600; color: var(--muted); text-align: center; max-width: 240px; }
+.mic-status.live { color: var(--red); }
+.mic-status.great, .mic-status.good { color: var(--green); }
+.mic-status.try { color: #7a5208; }
+.mic-status.warn { color: var(--red); font-weight: 500; }
+
+/* "Próxima" discreta até a pessoa falar */
+.btn.next-btn:not(.primary) { border-color: var(--line); color: var(--muted); font-weight: 500; }
+
+.typing { font-size: 1.1rem; letter-spacing: 0.08em; opacity: 0.85; padding: 0.1rem 0; }
+.intro-tip { font-weight: 600; color: #7a5208; }
+.word-card .emoji-big { margin-bottom: 0.2rem; }
+
+@media (max-width: 760px) {
+  .speak-prompt.row { flex-direction: column; gap: 0.5rem; padding: 0.6rem 0.8rem; }
+  .scene-bar.turn .speak-prompt { flex-basis: 100%; }
+  .scene-bar.turn .next-btn { width: 100%; }
+  .mic-round { width: 62px; height: 62px; font-size: 1.6rem; }
+  .speak-prompt.row .sp-text { text-align: center; }
+  .speak-prompt.row .sp-line { justify-content: center; }
+  .sp-en { font-size: 1.45rem; }
+}

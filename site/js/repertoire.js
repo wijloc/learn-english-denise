@@ -2,7 +2,7 @@
 
 import { h, clear, bilingual, speakKaraoke, button, sleep } from './ui.js';
 import { stopSpeaking } from './speech.js';
-import { micPractice } from './practice.js';
+import { micButton } from './practice.js';
 import { getLessonById } from './content.js';
 
 export function renderRepertoire(root, ctx) {
@@ -65,7 +65,7 @@ export function renderRepertoire(root, ctx) {
         h('div', { class: 'rep-text' }, b, practiceBox),
         h('button', { class: 'icon-btn', type: 'button', title: 'Praticar falando', onclick: (ev) => {
           ev.currentTarget.remove();
-          practiceBox.append(micPractice({ target: b.line.text, line: b.line }));
+          practiceBox.append(micButton({ target: b.line.text, line: b.line, compact: true }));
         } }, '🎤'));
       rows.push({ row, b });
       section.append(row);

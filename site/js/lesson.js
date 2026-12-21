@@ -3,7 +3,7 @@
 
 import { h, clear, sleep, bilingual, speakKaraoke, button, confetti, shuffle, pick } from './ui.js';
 import { speak, stopSpeaking, stopListening } from './speech.js';
-import { micPractice } from './practice.js';
+import { speakPrompt } from './practice.js';
 import { melodyNote, playMelody, success, softTick } from './audio.js';
 import { LIBRARY } from './library.js';
 import { personalize } from './content.js';
@@ -33,6 +33,12 @@ function autoplay(...steps) {
     alive = false;
     stopSpeaking();
   };
+}
+
+// O botão de avançar fica discreto até a pessoa tentar falar; aí ganha destaque.
+function armNext(btn) {
+  if (btn.classList.contains('primary')) return;
+  btn.classList.add('primary', 'pulse');
 }
 
 // Espera um clique num dos botões e devolve o valor associado.
@@ -140,13 +146,21 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       guard();
       const item = upsertItem(state, 'word', w, lesson.id);
       const isNew = item.seen === 0;
-      const main = bilingual(w.en, w.pt, { name, big: true });
-      const example = bilingual(w.ex_en, w.ex_pt, { name });
+      // Momento de fala: só a palavra. O exemplo aparece depois, apenas para ouvir.
       let bestScore = 0;
-      const mic = micPractice({
-        target: w.en,
-        line: main.line,
+      const next = button('Próxima ➜', null, 'next-btn');
+      const example = bilingual(w.ex_en, w.ex_pt, { name });
+      const exampleBox = h('div', { class: 'example', hidden: true },
+        h('div', { class: 'ex-label' }, 'Numa frase (só para ouvir)'),
+        h('div', { class: 'ex-row' }, h('button', { class: 'round-btn', type: 'button', title: 'Ouvir', onclick: () => speakKaraoke(example.line) }, '🔊'), example));
+      const prompt = speakPrompt({
+        en: w.en, pt: w.pt, name, role: 'tutor',
         onResult: ({ score, self }) => {
+          armNext(next);
+          if (exampleBox.hidden) {
+            exampleBox.hidden = false;
+            setTimeout(() => !exited && speakKaraoke(example.line), 900);
+          }
           if (self || score >= 0.5) {
             if (bestScore < 0.5) {
               gain(3);
@@ -156,21 +170,15 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
           } else gain(1);
         },
       });
-      const next = button('Próxima ➜', null, 'primary');
       const card = h('div', { class: 'card word-card pop' },
         h('div', { class: 'step-label' }, `Palavra ${i + 1} de ${words.length}`),
-        h('div', { class: 'word-grid' },
-          h('div', { class: 'word-main' }, h('div', { class: 'emoji-big' }, w.emoji), main),
-          h('div', { class: 'word-side' },
-            h('div', { class: 'example' }, h('button', { class: 'icon-btn', type: 'button', title: 'Ouvir exemplo', onclick: () => speakKaraoke(example.line) }, '🔊'), example),
-            h('div', { class: 'controls' },
-              button('🔊 Ouvir', () => speakKaraoke(main.line)),
-              button('🐢 Devagar', () => speakKaraoke(main.line, { slow: true }))),
-            mic)),
+        h('div', { class: 'emoji-big' }, w.emoji),
+        prompt,
+        exampleBox,
         h('div', { class: 'next-row' }, next));
       clear(body).append(card);
       const nextClicked = waitFor([next, true]);
-      const stop = autoplay(() => speakKaraoke(main.line), () => sleep(350), () => speakKaraoke(example.line));
+      const stop = autoplay(() => prompt.play());
       await nextClicked;
       stop();
       if (isNew) {
@@ -197,18 +205,17 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
 
   // ---------------- 🔁 Ecoar ----------------
   async function echoStage() {
-    clear(body).append(tutorSays('Listen and repeat, like an echo.', 'Ouça e repita junto, como um eco. Acompanhe as palavras acendendo.'));
+    clear(body).append(tutorSays('Listen and repeat, like an echo.', 'Ouça e repita, como um eco.'));
     await speak('Listen and repeat, like an echo.');
     guard();
     for (const [i, p] of lesson.phrases.entries()) {
       guard();
-      const target = personalize(p.en, name);
-      const main = bilingual(p.en, p.pt, { name, big: true });
       let scored = false;
-      const mic = micPractice({
-        target,
-        line: main.line,
+      const next = button('Próxima ➜', null, 'next-btn');
+      const prompt = speakPrompt({
+        en: p.en, pt: p.pt, name, role: 'tutor',
         onResult: ({ score, self }) => {
+          armNext(next);
           if (!scored && (self || score >= 0.5)) {
             scored = true;
             gain(5);
@@ -216,17 +223,12 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
           } else if (!scored) gain(1);
         },
       });
-      const next = button('Próxima ➜', null, 'primary');
       clear(body).append(h('div', { class: 'card echo-card pop' },
         h('div', { class: 'step-label' }, `Frase ${i + 1} de ${lesson.phrases.length}`),
-        main,
-        h('div', { class: 'controls center' },
-          button('🔊 Ouvir', () => speakKaraoke(main.line)),
-          button('🐢 Devagar', () => speakKaraoke(main.line, { slow: true })),
-          mic),
-        h('div', { class: 'next-row' }, h('div', { class: 'hint' }, '💡 Fale junto com a voz, no mesmo ritmo, como quem canta junto.'), next)));
+        prompt,
+        h('div', { class: 'next-row' }, next)));
       const nextClicked = waitFor([next, true]);
-      const stop = autoplay(() => speakKaraoke(main.line), () => sleep(500), () => speakKaraoke(main.line, { slow: true }));
+      const stop = autoplay(() => prompt.play());
       await nextClicked;
       stop();
       const it = upsertItem(state, 'phrase', { en: p.en, pt: p.pt }, lesson.id);
@@ -242,13 +244,12 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
     const cast = sc.characters;
     const start = button('Começar a cena 🎬', null, 'primary big');
     clear(body).append(h('div', { class: 'card scene-intro pop' },
-      h('div', { class: 'step-label' }, 'Agora você toca junto com a orquestra'),
+      h('div', { class: 'step-label' }, 'Hora de conversar'),
       h('h2', {}, sc.setting_pt),
-      h('p', { class: 'muted' }, sc.setting_en),
       h('ul', { class: 'cast' },
         cast.map((c) => h('li', {}, avatar(c.name), h('b', {}, c.name), ` — ${c.role_pt}`)),
-        h('li', {}, avatar('Você', true), h('b', {}, 'Você'), ' — as falas destacadas são suas')),
-      h('p', {}, 'Os personagens falam a parte deles. Quando chegar a sua vez, fale a sua frase. Você já treinou todas! 🎶'),
+        h('li', {}, avatar('Você', true), h('b', {}, 'Você'))),
+      h('p', { class: 'intro-tip' }, 'Quando aparecer o 🎤 dourado, é a sua vez de falar.'),
       start));
     await waitFor([start, true]);
     guard();
@@ -264,15 +265,15 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       const mine = ln.who === 'YOU';
       const char = cast.find((c) => c.name === ln.who);
       const text = bilingual(ln.en, ln.pt, { name });
-      const bubble = h('div', { class: `bubble ${mine ? 'me' : 'them'} pop` },
-        avatar(mine ? 'Você' : ln.who, mine),
-        h('div', { class: 'bubble-body' }, h('div', { class: 'who' }, mine ? 'Você' : ln.who), text));
+      const bubbleBody = h('div', { class: 'bubble-body' }, h('div', { class: 'who' }, mine ? 'Você' : ln.who), mine ? h('div', { class: 'typing' }, '🎤 …') : text);
+      const bubble = h('div', { class: `bubble ${mine ? 'me' : 'them'} pop` }, avatar(mine ? 'Você' : ln.who, mine), bubbleBody);
       bubbles.push({ bubble, text, role: mine ? 'you' : char?.voice || 'female' });
       stage.append(bubble);
       follow(bubble);
 
       if (!mine) {
         clear(bar).append(h('div', { class: 'muted' }, `🎧 ${ln.who} está falando…`));
+        bar.classList.remove('turn');
         await sleep(250);
         await speakKaraoke(text.line, { role: char?.voice || 'female' });
         guard();
@@ -281,28 +282,30 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       }
       bubble.classList.add('your-turn');
       let done = false;
-      const go = button('Seguir ➜', null, 'primary');
-      const mic = micPractice({
-        target: personalize(ln.en, name),
-        line: text.line,
-        label: '🎤 Falar minha fala',
+      const go = button('Seguir ➜', null, 'next-btn');
+      const prompt = speakPrompt({
+        en: ln.en, pt: ln.pt, name, layout: 'row',
         onResult: ({ score, self }) => {
+          armNext(go);
           if (!done && (self || score >= 0.4)) {
             done = true;
             gain(3);
             melodyNote(session.melody++);
-            go.classList.add('pulse');
           } else if (!done) gain(1);
         },
       });
-      clear(bar).append(
-        h('div', { class: 'bar-label' }, '⭐ Sua vez!'),
-        button('🔊 Ouvir modelo', () => speakKaraoke(text.line, { role: 'you' })),
-        mic,
-        go);
+      clear(bar).append(prompt, go);
+      bar.classList.add('turn');
       await waitFor([go, true]);
       stopSpeaking();
+      // a fala entra na conversa, com as palavras que ela acertou em verde
+      bubbleBody.lastChild.replaceWith(text);
+      text.line.querySelectorAll('.kw').forEach((k, j) => {
+        const src = prompt.line.querySelectorAll('.kw')[j];
+        if (src?.classList.contains('hit')) k.classList.add('hit');
+      });
       bubble.classList.remove('your-turn');
+      bar.classList.remove('turn');
     }
 
     guard();
