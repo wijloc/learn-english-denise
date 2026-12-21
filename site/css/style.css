@@ -285,10 +285,6 @@ input:focus, select:focus { border-color: var(--plum); outline: none; }
 }
 
 /* Telas mais baixas (notebooks pequenos) */
-@media (max-height: 640px) {
-  .emoji-big { font-size: 2.4rem; }
-  .karaoke.big { font-size: 1.4rem; }
-}
 
 /* ---------- Celular ---------- */
 @media (max-width: 760px) {
@@ -364,4 +360,30 @@ input:focus, select:focus { border-color: var(--plum); outline: none; }
   .speak-prompt.row .sp-text { text-align: center; }
   .speak-prompt.row .sp-line { justify-content: center; }
   .sp-en { font-size: 1.45rem; }
+}
+
+/* ---------- Barras de rolagem discretas (conversa, cena, páginas) ---------- */
+.app-main, .chat-log, .scene, .lesson-body { scrollbar-width: thin; scrollbar-color: #d8cfe6 transparent; }
+.app-main::-webkit-scrollbar, .chat-log::-webkit-scrollbar, .scene::-webkit-scrollbar, .lesson-body::-webkit-scrollbar { width: 8px; }
+.app-main::-webkit-scrollbar-thumb, .chat-log::-webkit-scrollbar-thumb, .scene::-webkit-scrollbar-thumb, .lesson-body::-webkit-scrollbar-thumb { background: #d8cfe6; border-radius: 8px; }
+.app-main::-webkit-scrollbar-track, .chat-log::-webkit-scrollbar-track, .scene::-webkit-scrollbar-track, .lesson-body::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Janelas baixas (notebooks, escala do Windows em 125–150%) ---------- */
+@media (max-height: 720px) {
+  .app-header { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+  .lesson { padding-top: 0.45rem; padding-bottom: 0.55rem; }
+  .lesson-head { margin-bottom: 0.45rem; }
+  .card { padding: 0.75rem 1.1rem; }
+  .step-label { margin-bottom: 0.2rem; }
+  .emoji-big { font-size: 2.2rem; }
+  .speak-prompt { padding: 0.55rem 1rem 0.65rem; gap: 0.45rem; margin-top: 0.3rem; }
+  .sp-en { font-size: 1.6rem; }
+  .speak-prompt.row .sp-en { font-size: 1.3rem; }
+  .mic-round { width: 58px; height: 58px; font-size: 1.5rem; }
+  .example { margin-top: 0.45rem; padding: 0.35rem 0.8rem; }
+  .next-row { margin-top: 0.5rem; }
+  .play-big { width: 60px; height: 60px; font-size: 1.6rem; }
+  .options { margin-top: 0.4rem; }
+  .tiles { margin: 0.5rem 0; }
+  .chat-log { padding-top: 0.6rem; padding-bottom: 0.6rem; }
 }

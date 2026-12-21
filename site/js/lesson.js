@@ -35,6 +35,27 @@ function autoplay(...steps) {
   };
 }
 
+// Encaixe automático: o cartão da etapa sempre cabe inteiro na janela, sem barra
+// de rolagem. Se a janela for baixa (notebook pequeno, escala do Windows em 125–150%),
+// o cartão encolhe só o necessário. A cena não entra aqui: a conversa rola por dentro.
+let refit = null;
+function autoFit(body) {
+  let frame = 0;
+  refit = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const card = body.firstElementChild;
+      if (!card || !body.isConnected || body.classList.contains('scene-mode')) return;
+      card.style.zoom = '';
+      const need = card.offsetHeight + 12;
+      const avail = body.clientHeight;
+      if (need > avail) card.style.zoom = Math.max(0.6, avail / need).toFixed(3);
+    });
+  };
+  new MutationObserver(refit).observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+}
+window.addEventListener('resize', () => refit?.());
+
 // O botão de avançar fica discreto até a pessoa tentar falar; aí ganha destaque.
 function armNext(btn) {
   if (btn.classList.contains('primary')) return;
@@ -71,6 +92,8 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
   const title = lesson ? h('div', { class: 'lesson-title' }, `${lesson.emoji} ${lesson.title_pt}`, h('span', { class: 'muted' }, ` · ${lesson.title_en}`)) : h('div', { class: 'lesson-title' }, '🔁 Revisão do dia');
   const body = h('div', { class: 'lesson-body' });
   clear(root).append(h('div', { class: 'lesson' }, h('div', { class: 'lesson-head' }, title, pills, exitBtn), body));
+
+  autoFit(body);
 
   const gain = (n) => {
     session.notes += n;
@@ -269,7 +292,7 @@ export function startLesson({ root, ctx, lesson, mode = 'full', onFinish }) {
       const bubble = h('div', { class: `bubble ${mine ? 'me' : 'them'} pop` }, avatar(mine ? 'Você' : ln.who, mine), bubbleBody);
       bubbles.push({ bubble, text, role: mine ? 'you' : char?.voice || 'female' });
       stage.append(bubble);
-      follow(bubble);
+      requestAnimationFrame(() => stage.scrollTo({ top: stage.scrollHeight, behavior: 'smooth' }));
 
       if (!mine) {
         clear(bar).append(h('div', { class: 'muted' }, `🎧 ${ln.who} está falando…`));
